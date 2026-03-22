@@ -1,0 +1,25 @@
+﻿[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mygo"
+version = "0.1.0"
+description = "MYGO for evidence-bound hypothesis generation and experiment planning."
+requires-python = ">=3.10"
+dependencies = [
+  "certifi>=2024.0.0",
+  "paramiko>=3.5.0",
+]
+
+[project.scripts]
+mygo = "research_scout.cli:main"
+research-scout = "research_scout.cli:main"
+mygo-ui = "research_scout.frontend_server:main"
+mygo-remote-flux-ui = "research_scout.remote_flux_frontend:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

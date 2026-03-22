@@ -1,0 +1,1670 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MYGO Frontend</title>
+  <style>
+    :root {
+      --bg: #f4f0e8;
+      --panel: #fffaf1;
+      --ink: #1f1d1a;
+      --muted: #6c6457;
+      --accent: #0b6e4f;
+      --accent-2: #a63d40;
+      --line: #d6cbb8;
+      --stdout: #113f67;
+      --stderr: #8b1e3f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Noto Sans SC", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, #fef5dd 0, transparent 32%),
+        radial-gradient(circle at bottom right, #e6f0ea 0, transparent 28%),
+        var(--bg);
+    }
+    header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 250, 241, 0.92);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    header h1 { margin: 0 0 4px; font-size: 20px; }
+    header p { margin: 0; color: var(--muted); font-size: 13px; }
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr 320px;
+      gap: 16px;
+      padding: 16px;
+      min-height: calc(100vh - 78px);
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 8px 20px rgba(80, 64, 30, 0.06);
+      min-height: 0;
+    }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    h2 { margin: 0 0 8px; font-size: 16px; }
+    h3 { margin: 0 0 6px; font-size: 14px; }
+    textarea, input, select, button { font: inherit; }
+    textarea, input[type="text"], select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #fff;
+    }
+    textarea { min-height: 128px; resize: vertical; }
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 14px;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    button.warn { background: var(--accent-2); }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+    .feed {
+      height: 55vh;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fff;
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .event {
+      padding: 6px 8px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border-left: 3px solid transparent;
+      background: #fbfaf7;
+    }
+    .event.stdout { border-left-color: var(--stdout); }
+    .event.stderr { border-left-color: var(--stderr); }
+    .muted { color: var(--muted); }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #efe6d6;
+      color: #5d4d35;
+      font-size: 12px;
+      margin-right: 6px;
+    }
+    .list {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      max-height: 28vh;
+      overflow: auto;
+      background: #fff;
+    }
+    .list-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid #efe7d7;
+      cursor: pointer;
+    }
+    .list-item:last-child { border-bottom: 0; }
+    .list-item.active { background: #f3f7f4; }
+    .tiny { font-size: 12px; }
+    .status {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fff;
+    }
+    .hidden { display: none; }
+    .event.kind-agent { background: #eef5fb; }
+    .event.kind-warning { background: #fff5e8; }
+    .event.kind-validator { background: #eef8ee; }
+    .event.kind-checkpoint { background: #f7eef8; }
+    .event.kind-error { background: #fff0f1; }
+    .option-grid {
+      display: grid;
+      gap: 8px;
+      max-height: 220px;
+      overflow: auto;
+    }
+    .option-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .option-item.active {
+      border-color: var(--accent);
+      background: #eef8f3;
+    }
+    .option-flags {
+      margin-top: 4px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .paper-grid {
+      display: grid;
+      gap: 10px;
+      max-height: 280px;
+      overflow: auto;
+    }
+    .paper-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      padding: 10px;
+    }
+    .paper-card.is-selected {
+      border-color: var(--accent);
+      background: #eef8f3;
+    }
+    .paper-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    .paper-meta {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .paper-abstract {
+      margin-top: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink);
+      max-height: 74px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+    .paper-source {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .paper-actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .paper-actions button {
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+    .idea-grid {
+      display: grid;
+      gap: 10px;
+      max-height: 320px;
+      overflow: auto;
+    }
+    .idea-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      padding: 10px;
+    }
+    .idea-card.is-selected {
+      border-color: var(--accent);
+      background: #eef8f3;
+    }
+    .idea-body {
+      margin-top: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+    .idea-actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .idea-actions button {
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+    .stagebar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+    }
+    .stage-pill {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px;
+      background: #fff;
+    }
+    .stage-pill.completed { background: #eef8ee; border-color: #a8d5ad; }
+    .stage-pill.running { background: #eef5fb; border-color: #99bfe4; }
+    .stage-pill.waiting_human { background: #fff5e8; border-color: #e7c182; }
+    .stage-pill.failed { background: #fff0f1; border-color: #e2a2ae; }
+    .timeline {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      max-height: 200px;
+      overflow: auto;
+      background: #fff;
+    }
+    .timeline-item {
+      padding: 8px 10px;
+      border-bottom: 1px solid #efe7d7;
+    }
+    .timeline-item:last-child { border-bottom: 0; }
+    .progress-shell {
+      margin-top: 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #f1eadc;
+      overflow: hidden;
+      height: 12px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0b6e4f, #5ea173);
+      transition: width 180ms ease;
+    }
+    .progress-meta {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .report-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+    .report-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      padding: 10px;
+    }
+    .report-card.accent {
+      background: #eef8f3;
+      border-color: #9ed1b4;
+    }
+    .report-card.warning {
+      background: #fff6ea;
+      border-color: #e7c182;
+    }
+    .report-card.danger {
+      background: #fff0f1;
+      border-color: #e2a2ae;
+    }
+    .report-meta {
+      margin-top: 6px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .report-lines {
+      margin-top: 8px;
+      display: grid;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .report-actions {
+      margin-top: 10px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .report-actions button {
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+    .flux-shell {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at top left, #fdf3db 0, transparent 30%),
+        radial-gradient(circle at bottom right, #edf8f2 0, transparent 34%),
+        #fff;
+      padding: 12px;
+    }
+    .flux-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .flux-metric {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.92);
+      padding: 10px;
+    }
+    .flux-metric strong {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .flux-metric span {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .flux-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .flux-shot {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .flux-shot img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      background: #eee5d7;
+    }
+    .flux-shot .caption {
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .chip-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chip-button {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 10px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .chip-button.active {
+      background: #eef8f3;
+      border-color: #9ed1b4;
+    }
+    .compare-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+    .checklist {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .checklist label {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      font-size: 12px;
+      color: var(--ink);
+    }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 12px;
+    }
+    @media (max-width: 1200px) {
+      .layout { grid-template-columns: 1fr; }
+      .feed { height: 40vh; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MYGO Research Console</h1>
+    <p>Feed files, launch runs, watch the CLI live, and send checkpoint commands without changing the workflow.</p>
+  </header>
+  <div class="layout">
+    <section class="panel stack">
+      <div>
+        <h2>Run Launcher</h2>
+        <textarea id="question" placeholder="Enter the research question..."></textarea>
+        <input id="repo-path" type="text" placeholder="Optional local repo path, e.g. D:\\python\\gpugpugpu\\TaylorSeer" style="margin-top:8px;">
+        <select id="run-mode" style="margin-top:8px;">
+          <option value="manual_only" selected>manual_only (recommended)</option>
+          <option value="mixed">mixed</option>
+          <option value="sota">sota</option>
+          <option value="benchmark">benchmark</option>
+          <option value="missing_spot">missing_spot</option>
+        </select>
+      </div>
+      <div>
+        <h3>Repo Uploads</h3>
+        <div class="row">
+          <select id="repo-select">
+            <option value="">No uploaded repo</option>
+          </select>
+          <input id="repo-folder" type="file" webkitdirectory directory multiple>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button id="upload-repo" class="secondary">Upload Repo Folder</button>
+          <button id="refresh-repos" class="secondary">Refresh Repos</button>
+        </div>
+        <div id="repos" class="list" style="margin-top:8px;"></div>
+      </div>
+      <label class="row tiny">
+        <input id="mock" type="checkbox" style="flex:0 0 auto;">
+        <span>Run in mock mode</span>
+      </label>
+      <label class="row tiny">
+        <input id="optimizer-fastpath" type="checkbox" style="flex:0 0 auto;">
+        <span>Enable optimizer fastpath for end-to-end auto run</span>
+      </label>
+      <div class="tiny muted">For remote FLUX auto-execution, launch this frontend with `RESEARCH_SCOUT_FLUX_REMOTE_*` and the password env already set.</div>
+      <div class="row">
+        <button id="start-run">Start Run</button>
+        <button id="refresh-sessions" class="secondary">Refresh</button>
+      </div>
+      <div>
+        <h2>Manual Papers</h2>
+        <div class="row">
+          <select id="paper-bucket">
+            <option value="domain_core">domain_core</option>
+            <option value="inspiration">inspiration</option>
+            <option value="rejected">rejected</option>
+          </select>
+          <input id="paper-file" type="file" accept=".md,.txt,.json">
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button id="upload-paper" class="secondary">Upload Selected File</button>
+          <button id="refresh-papers" class="secondary">Refresh Library</button>
+        </div>
+      </div>
+      <div>
+        <h3>Manual Paper Library</h3>
+        <div id="papers" class="list"></div>
+      </div>
+    </section>
+    <section class="panel stack">
+      <div class="status">
+        <span class="tag" id="active-session-tag">No active session</span>
+        <span class="tag" id="active-prompt-tag">prompt: none</span>
+        <span class="tag" id="active-status-tag">status: idle</span>
+      </div>
+      <div>
+        <h2>Run Overview</h2>
+        <div id="run-overview" class="card tiny muted">Select a session to inspect the run summary.</div>
+        <div class="progress-shell"><div id="run-progress-fill" class="progress-fill"></div></div>
+        <div id="run-progress-meta" class="progress-meta">
+          <span>0% complete</span>
+          <span>No stage data</span>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button id="resume-run" class="secondary">Resume From Checkpoint</button>
+          <button id="refresh-overview" class="secondary">Refresh Overview</button>
+        </div>
+      </div>
+      <div>
+        <h2>FLUX Closure</h2>
+        <div id="flux-panel" class="flux-shell tiny muted">No remote FLUX execution has been written into this run yet.</div>
+      </div>
+      <div>
+        <h2>Stage Bar</h2>
+        <div id="stagebar" class="stagebar"></div>
+      </div>
+      <div>
+        <h2>Live Feed</h2>
+        <div id="feed" class="feed"></div>
+      </div>
+      <div>
+        <h2>Timeline</h2>
+        <div id="timeline" class="timeline"></div>
+      </div>
+      <div>
+        <h2>Report Center</h2>
+        <div id="report-center" class="report-grid"></div>
+      </div>
+      <div>
+        <h2>Command Console</h2>
+        <div class="row">
+          <input id="command-input" type="text" placeholder="Send command to active session, e.g. list / approve / drop D4">
+          <button id="send-command">Send</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button class="secondary quick-command" data-cmd="list">list</button>
+          <button class="secondary quick-command" data-cmd="status">status</button>
+          <button class="secondary quick-command" data-cmd="approve">approve</button>
+          <button class="secondary quick-command" data-cmd="reject">reject</button>
+          <button class="secondary quick-command" data-cmd="help">help</button>
+        </div>
+      </div>
+      <div>
+        <h2>Checkpoint Panel</h2>
+        <div id="checkpoint-summary" class="card tiny muted">No active checkpoint detected.</div>
+
+        <div id="checkpoint-literature" class="stack hidden" style="margin-top:10px;">
+          <div>
+            <div class="tiny muted">Domain-core papers</div>
+            <div id="lit-domain-options" class="paper-grid"></div>
+          </div>
+          <div>
+            <div class="tiny muted">Inspiration papers</div>
+            <div id="lit-inspiration-options" class="paper-grid"></div>
+          </div>
+          <div>
+            <div class="tiny muted">Human-added papers</div>
+            <div id="lit-manual-options" class="paper-grid"></div>
+          </div>
+          <div class="card">
+            <div class="tiny muted" style="margin-bottom:8px;">Add a paper directly into the current literature checkpoint</div>
+            <div class="row" style="margin-bottom:8px;">
+              <input id="manual-title" type="text" placeholder="Paper title">
+              <select id="manual-role">
+                <option value="domain_core">domain_core</option>
+                <option value="inspiration">inspiration</option>
+              </select>
+            </div>
+            <div class="row" style="margin-bottom:8px;">
+              <input id="manual-url" type="text" placeholder="URL (optional)">
+              <input id="manual-year" type="text" placeholder="Year (optional)">
+            </div>
+            <textarea id="manual-abstract" placeholder="Abstract / excerpt / notes"></textarea>
+            <div class="row" style="margin-top:8px;">
+              <button id="add-manual-paper-inline" class="secondary">Add To Checkpoint</button>
+              <button id="clear-manual-paper-inline" class="secondary">Clear</button>
+            </div>
+          </div>
+          <div class="row">
+            <input id="lit-refs" type="text" placeholder="Refs, e.g. D1 D3">
+            <button class="secondary structured-command" data-template="drop {value}" data-source="lit-refs">Drop</button>
+            <button class="secondary structured-command" data-template="pin {value}" data-source="lit-refs">Pin</button>
+          </div>
+          <div class="row">
+            <button class="secondary structured-command" data-template="move {value}" data-source="lit-refs">Move</button>
+            <button class="secondary structured-command" data-template="keep {value}" data-source="lit-refs">Keep</button>
+            <button class="secondary quick-command" data-cmd="add">Add</button>
+          </div>
+          <div class="row">
+            <button class="secondary selection-command" data-template="drop {value}" data-kind="literature">Drop Selected</button>
+            <button class="secondary selection-command" data-template="pin {value}" data-kind="literature">Pin Selected</button>
+            <button class="secondary selection-command" data-template="move {value}" data-kind="literature">Move Selected</button>
+          </div>
+          <div class="row">
+            <button class="secondary selection-command" data-template="keep {value}" data-kind="literature">Keep Selected</button>
+            <button id="clear-lit-selection" class="secondary">Clear Selection</button>
+          </div>
+        </div>
+
+        <div id="checkpoint-idea" class="stack hidden" style="margin-top:10px;">
+          <div>
+            <div class="tiny muted">Candidate ideas</div>
+            <div id="idea-options" class="idea-grid"></div>
+          </div>
+          <div class="row">
+            <input id="idea-refs" type="text" placeholder="Refs, e.g. I1 I2">
+            <button class="secondary structured-command" data-template="drop {value}" data-source="idea-refs">Drop</button>
+            <button class="secondary structured-command" data-template="pin {value}" data-source="idea-refs">Pin</button>
+          </div>
+          <div class="row">
+            <button class="secondary structured-command" data-template="keep {value}" data-source="idea-refs">Keep</button>
+            <button class="secondary quick-command" data-cmd="list">List</button>
+            <button class="secondary quick-command" data-cmd="questions">Questions</button>
+          </div>
+          <div class="row">
+            <input id="idea-constraint" type="text" placeholder="New user constraint">
+            <button class="secondary structured-command" data-template="constraint {value}" data-source="idea-constraint">Add Constraint</button>
+          </div>
+          <div class="row">
+            <button class="secondary selection-command" data-template="drop {value}" data-kind="idea">Drop Selected</button>
+            <button class="secondary selection-command" data-template="pin {value}" data-kind="idea">Pin Selected</button>
+            <button class="secondary selection-command" data-template="keep {value}" data-kind="idea">Keep Selected</button>
+          </div>
+          <div class="row">
+            <button id="clear-idea-selection" class="secondary">Clear Selection</button>
+          </div>
+        </div>
+
+        <div id="checkpoint-validator" class="stack hidden" style="margin-top:10px;">
+          <div class="row">
+            <button class="secondary quick-command" data-cmd="issues">Issues</button>
+            <button class="secondary quick-command" data-cmd="status">Status</button>
+          </div>
+        </div>
+
+        <div id="checkpoint-human" class="stack hidden" style="margin-top:10px;">
+          <div class="card">
+            <div class="tiny muted">Final human approval before experiment planning</div>
+            <div id="human-review-body" style="margin-top:8px;"></div>
+          </div>
+          <div class="card">
+            <div class="tiny muted">Approval checklist</div>
+            <div class="checklist">
+              <label><input id="human-check-claim" type="checkbox" style="flex:0 0 auto;">I have read the hypothesis and it still matches the intended direction.</label>
+              <label><input id="human-check-risk" type="checkbox" style="flex:0 0 auto;">I accept the current critique and blocking risks for a planning-stage run.</label>
+              <label><input id="human-check-repo" type="checkbox" style="flex:0 0 auto;">I have checked the repo binding and experiment path are concrete enough.</label>
+            </div>
+            <textarea id="human-approval-reason" style="margin-top:10px; min-height:90px;" placeholder="Approval rationale. This will be written into the checkpoint note."></textarea>
+          </div>
+          <div class="row">
+            <button id="approve-human" class="secondary">Approve And Resume</button>
+            <button id="reject-human" class="warn">Reject</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <input id="checkpoint-note" type="text" placeholder="User note for current checkpoint">
+          <button id="send-checkpoint-note" class="secondary">Send Note</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button class="quick-command" data-cmd="approve">Approve</button>
+          <button class="warn quick-command" data-cmd="reject">Reject</button>
+        </div>
+      </div>
+    </section>
+    <aside class="panel stack">
+      <div>
+        <h2>Sessions</h2>
+        <div id="sessions" class="list"></div>
+      </div>
+      <div>
+        <h3>Active Session Details</h3>
+        <div id="session-details" class="card tiny muted">Select a session to inspect it.</div>
+      </div>
+      <div>
+        <h3>Pinned Reports</h3>
+        <div id="pinned-reports" class="chip-row"></div>
+      </div>
+      <div>
+        <h3>Artifacts</h3>
+        <div id="artifacts" class="list"></div>
+      </div>
+      <div>
+        <h3>Artifact Preview</h3>
+        <div id="artifact-tabs" class="chip-row" style="margin-bottom:8px;"></div>
+        <div id="artifact-preview" class="card"><pre class="muted">Select an artifact to preview its text content.</pre></div>
+      </div>
+    </aside>
+  </div>
+  <script>
+    const state = {
+      activeSessionId: null,
+      eventCursor: 0,
+      pollHandle: null,
+      overview: null,
+      checkpointOptions: null,
+      literatureSelection: new Set(),
+      ideaSelection: new Set(),
+      artifacts: [],
+      activePreviewPath: "",
+      previewTabs: [],
+      uploadedRepos: [],
+    };
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...options,
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({ error: response.statusText }));
+        throw new Error(payload.error || response.statusText);
+      }
+      return response.json();
+    }
+
+    function setStatusTags(session) {
+      document.getElementById("active-session-tag").textContent = session
+        ? `session: ${session.session_id}`
+        : "No active session";
+      document.getElementById("active-prompt-tag").textContent = `prompt: ${session?.prompt_kind || "none"}`;
+      document.getElementById("active-status-tag").textContent = `status: ${session?.status || "idle"}`;
+    }
+
+    function renderSessionDetails(session, overview = null) {
+      const panel = document.getElementById("session-details");
+      if (!session) {
+        panel.textContent = "Select a session to inspect it.";
+        return;
+      }
+      const summary = overview?.summary || {};
+      const runDir = overview?.run_dir || session?.run_dir || "";
+      const lines = [
+        `<div><strong>question</strong>: ${escapeHtml(session.question || "unknown")}</div>`,
+        `<div style="margin-top:6px;"><strong>status</strong>: ${escapeHtml(session.status || "unknown")}</div>`,
+        `<div style="margin-top:6px;"><strong>prompt</strong>: ${escapeHtml(session.prompt_kind || "none")}</div>`,
+        `<div style="margin-top:6px;"><strong>events</strong>: ${escapeHtml(session.event_count ?? 0)}</div>`,
+      ];
+      if (runDir) {
+        lines.push(`<div style="margin-top:6px;"><strong>run_dir</strong>: ${escapeHtml(runDir)}</div>`);
+      }
+      if (session?.repo_root) {
+        lines.push(`<div style="margin-top:6px;"><strong>repo_root</strong>: ${escapeHtml(session.repo_root)}</div>`);
+      }
+      if (session?.optimizer_fastpath) {
+        lines.push(`<div style="margin-top:6px;"><strong>optimizer_fastpath</strong>: enabled</div>`);
+      }
+      if (summary?.status) {
+        lines.push(`<div style="margin-top:6px;"><strong>workflow_status</strong>: ${escapeHtml(summary.status)}</div>`);
+      }
+      if (session.exit_code !== null && session.exit_code !== undefined) {
+        lines.push(`<div style="margin-top:6px;"><strong>exit_code</strong>: ${escapeHtml(session.exit_code)}</div>`);
+      }
+      panel.innerHTML = lines.join("");
+    }
+
+    function addPreviewTab(relativePath) {
+      const clean = String(relativePath || "").trim();
+      if (!clean) return;
+      state.previewTabs = [clean, ...state.previewTabs.filter(item => item !== clean)].slice(0, 6);
+      state.activePreviewPath = clean;
+      renderArtifactTabs();
+    }
+
+    function renderArtifactTabs() {
+      const panel = document.getElementById("artifact-tabs");
+      panel.innerHTML = "";
+      for (const relativePath of state.previewTabs) {
+        const button = document.createElement("button");
+        button.className = `chip-button${state.activePreviewPath === relativePath ? " active" : ""}`;
+        const shortLabel = relativePath.split("/").slice(-1)[0] || relativePath;
+        button.textContent = shortLabel;
+        button.onclick = () => previewArtifact(relativePath).catch(err => alert(err.message));
+        panel.appendChild(button);
+      }
+    }
+
+    function renderPinnedReports(reportCenter) {
+      const panel = document.getElementById("pinned-reports");
+      panel.innerHTML = "";
+      const preferred = ["summary", "flux_remote_execution", "trace_digest", "memory_writeback", "evolution_summary", "critique", "readiness", "result_ingestion"];
+      const cards = reportCenter?.cards || [];
+      const pinned = preferred.map(id => cards.find(card => card.id === id)).filter(Boolean);
+      if (!pinned.length) {
+        panel.innerHTML = `<span class="tiny muted">No pinned reports yet.</span>`;
+        return;
+      }
+      for (const card of pinned) {
+        const button = document.createElement("button");
+        button.className = `chip-button${state.activePreviewPath === card.relative_path ? " active" : ""}`;
+        button.textContent = card.label;
+        button.onclick = () => previewArtifact(card.relative_path).catch(err => alert(err.message));
+        panel.appendChild(button);
+      }
+    }
+
+    function renderRepos() {
+      const list = document.getElementById("repos");
+      const select = document.getElementById("repo-select");
+      list.innerHTML = "";
+      select.innerHTML = `<option value="">No uploaded repo</option>`;
+      for (const repo of state.uploadedRepos) {
+        const option = document.createElement("option");
+        option.value = repo.full_path;
+        option.textContent = `${repo.name} (${repo.file_count} files)`;
+        select.appendChild(option);
+
+        const item = document.createElement("div");
+        item.className = "list-item";
+        item.innerHTML = `<strong>${escapeHtml(repo.name)}</strong><div class="tiny muted">${escapeHtml(repo.relative_path)}<br>${escapeHtml(repo.file_count)} files</div>`;
+        item.onclick = () => {
+          select.value = repo.full_path;
+        };
+        list.appendChild(item);
+      }
+    }
+
+    function renderProgress(stages) {
+      const fill = document.getElementById("run-progress-fill");
+      const meta = document.getElementById("run-progress-meta");
+      const total = Array.isArray(stages) ? stages.length : 0;
+      const completed = (stages || []).filter(item => item.status === "completed").length;
+      const waiting = (stages || []).find(item => item.status === "waiting_human");
+      const running = (stages || []).find(item => item.status === "running");
+      const percent = total ? Math.round((completed / total) * 100) : 0;
+      fill.style.width = `${percent}%`;
+      meta.innerHTML = `
+        <span>${percent}% complete</span>
+        <span>${completed}/${total || 0} stages${waiting ? ` · waiting at ${escapeHtml(waiting.stage_id)}` : running ? ` · running ${escapeHtml(running.stage_id)}` : ""}</span>
+      `;
+    }
+
+    function renderRunOverview(overview) {
+      state.overview = overview;
+      const panel = document.getElementById("run-overview");
+      const summary = overview?.summary || {};
+      const snapshot = overview?.snapshot || {};
+      const stages = overview?.stages || [];
+      const completedCount = stages.filter(item => item.status === "completed").length;
+      const lines = [];
+      const runDir = overview?.run_dir || snapshot?.run_dir || "";
+      if (runDir) lines.push(`<div><strong>run_dir</strong>: ${escapeHtml(runDir)}</div>`);
+      lines.push(`<div><strong>session_status</strong>: ${escapeHtml(snapshot?.status || "unknown")}</div>`);
+      if (summary?.status) lines.push(`<div><strong>workflow_status</strong>: ${escapeHtml(summary.status)}</div>`);
+      if (stages.length) lines.push(`<div><strong>progress</strong>: ${completedCount}/${stages.length} stages completed</div>`);
+      if (summary?.question) lines.push(`<div style="margin-top:6px;"><strong>question</strong>: ${escapeHtml(summary.question)}</div>`);
+      if (summary?.selected_hypothesis?.hypothesis_id) {
+        lines.push(`<div style="margin-top:6px;"><strong>selected_hypothesis</strong>: ${escapeHtml(summary.selected_hypothesis.hypothesis_id)}</div>`);
+      }
+      if (summary?.experiment_report?.next_action) {
+        lines.push(`<div style="margin-top:6px;"><strong>next_action</strong>: ${escapeHtml(summary.experiment_report.next_action)}</div>`);
+      } else if (summary?.result_ingestion?.next_action) {
+        lines.push(`<div style="margin-top:6px;"><strong>next_action</strong>: ${escapeHtml(summary.result_ingestion.next_action)}</div>`);
+      }
+      if (summary?.human_checkpoint?.status) {
+        lines.push(`<div style="margin-top:6px;"><strong>human_checkpoint</strong>: ${escapeHtml(summary.human_checkpoint.status)}</div>`);
+      }
+      panel.innerHTML = lines.join("") || `<span class="muted">No run overview available yet.</span>`;
+      document.getElementById("resume-run").disabled = !(overview?.checkpoint?.kind && snapshot?.status === "finished");
+      renderProgress(stages);
+    }
+
+    function artifactFileUrl(relativePath) {
+      return `/api/sessions/${state.activeSessionId}/artifacts/file?path=${encodeURIComponent(relativePath)}`;
+    }
+
+    function fluxImageArtifacts(prefix) {
+      return (state.artifacts || [])
+        .filter(item => String(item.relative_path || "").startsWith(prefix))
+        .sort((a, b) => String(a.relative_path).localeCompare(String(b.relative_path)));
+    }
+
+    function metricBlock(label, value) {
+      const text = value === undefined || value === null || value === "" ? "n/a" : String(value);
+      return `<div class="flux-metric"><strong>${escapeHtml(label)}</strong><span>${escapeHtml(text)}</span></div>`;
+    }
+
+    function renderFluxGallery(title, items) {
+      if (!items.length) {
+        return `<div class="flux-shot"><div class="caption"><strong>${escapeHtml(title)}</strong><div>No image fetched yet.</div></div></div>`;
+      }
+      return items.map(item => `
+        <div class="flux-shot">
+          <img src="${artifactFileUrl(item.relative_path)}" alt="${escapeHtml(item.name || title)}">
+          <div class="caption"><strong>${escapeHtml(title)}</strong><div>${escapeHtml(item.relative_path)}</div></div>
+        </div>
+      `).join("");
+    }
+
+    function renderFluxPanel(overview) {
+      const panel = document.getElementById("flux-panel");
+      const summary = overview?.summary || {};
+      const flux = summary?.flux_remote_execution || null;
+      if (!flux) {
+        panel.innerHTML = "No remote FLUX execution has been written into this run yet.";
+        return;
+      }
+      const report = flux.experiment_report || {};
+      const metrics = report.parsed_metrics || flux.result_ingestion?.parsed_metrics || {};
+      const baselineImages = fluxImageArtifacts("remote_flux_suite/images/baseline/");
+      const modifiedImages = fluxImageArtifacts("remote_flux_suite/images/modified/");
+      panel.innerHTML = `
+        <div><strong>prompt</strong>: ${escapeHtml(flux.prompt || "")}</div>
+        <div style="margin-top:6px;"><strong>model</strong>: ${escapeHtml(flux.model_name || "")} · <strong>steps</strong>: ${escapeHtml(flux.steps ?? "n/a")} · <strong>size</strong>: ${escapeHtml(`${flux.width || "?"}x${flux.height || "?"}`)}</div>
+        <div style="margin-top:6px;"><strong>remote_run_dir</strong>: ${escapeHtml(flux.remote_run_dir || "")}</div>
+        <div style="margin-top:6px;"><strong>local_run_dir</strong>: ${escapeHtml(flux.local_run_dir || "")}</div>
+        <div class="flux-meta">
+          ${metricBlock("Baseline", `${metrics.baseline_latency || "n/a"}s`)}
+          ${metricBlock("Modified", `${metrics.modified_latency || "n/a"}s`)}
+          ${metricBlock("Speedup", metrics.speedup_vs_baseline)}
+          ${metricBlock("PSNR", metrics.psnr)}
+          ${metricBlock("SSIM", metrics.ssim)}
+          ${metricBlock("LPIPS", metrics.lpips)}
+        </div>
+        <div class="chip-row" style="margin-top:10px;">
+          <button class="chip-button ${state.activePreviewPath === "flux_remote_execution.json" ? "active" : ""}" onclick="previewArtifact('flux_remote_execution.json').catch(err => alert(err.message))">Open FLUX JSON</button>
+          <button class="chip-button ${state.activePreviewPath === "result_ingestion.json" ? "active" : ""}" onclick="previewArtifact('result_ingestion.json').catch(err => alert(err.message))">Open Result Ingestion</button>
+        </div>
+        <div class="flux-gallery">
+          ${renderFluxGallery("Baseline", baselineImages)}
+          ${renderFluxGallery("Modified", modifiedImages)}
+        </div>
+      `;
+    }
+
+    async function checkpointAction(payload) {
+      if (!state.activeSessionId) {
+        alert("Select or start a session first.");
+        return null;
+      }
+      const response = await api(`/api/sessions/${state.activeSessionId}/checkpoint-action`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      if (response.resumed_session?.session_id) {
+        await refreshSessions();
+        await selectSession(response.resumed_session.session_id);
+        return response;
+      }
+      await refreshCheckpoint();
+      return response;
+    }
+
+    async function resumeActiveSession() {
+      if (!state.activeSessionId) {
+        alert("Select or start a session first.");
+        return;
+      }
+      const response = await api(`/api/sessions/${state.activeSessionId}/resume`, {
+        method: "POST",
+        body: JSON.stringify({ interactive_checkpoints: true }),
+      });
+      await refreshSessions();
+      await selectSession(response.session.session_id);
+    }
+
+    function renderStageBar(stages) {
+      const bar = document.getElementById("stagebar");
+      bar.innerHTML = "";
+      for (const stage of stages || []) {
+        const div = document.createElement("div");
+        div.className = `stage-pill ${stage.status || "pending"}`;
+        div.innerHTML = `<strong>${stage.stage_id}</strong><div class="tiny muted">${stage.status}</div><div class="tiny muted">${stage.error_code || ""}</div>`;
+        bar.appendChild(div);
+      }
+    }
+
+    function renderTimeline(items) {
+      const panel = document.getElementById("timeline");
+      panel.innerHTML = "";
+      for (const item of items || []) {
+        const div = document.createElement("div");
+        const when = new Date(item.timestamp * 1000).toLocaleTimeString();
+        div.className = "timeline-item";
+        div.innerHTML = `<strong>${item.kind}</strong> <span class="tiny muted">${when}</span><div class="tiny">${item.text}</div>`;
+        panel.appendChild(div);
+      }
+    }
+
+    function renderReportCenter(reportCenter) {
+      const panel = document.getElementById("report-center");
+      panel.innerHTML = "";
+      const cards = reportCenter?.cards || [];
+      if (!cards.length) {
+        panel.innerHTML = `<div class="card tiny muted">No structured reports available yet.</div>`;
+        return;
+      }
+      for (const card of cards) {
+        const div = document.createElement("div");
+        div.className = `report-card ${card.tone || "neutral"}`;
+        const stageMeta = [card.stage_id, card.stage_status].filter(Boolean);
+        div.innerHTML = `
+          <div><strong>${escapeHtml(card.label || card.id || "report")}</strong></div>
+          <div class="tiny muted" style="margin-top:4px;">${escapeHtml(card.relative_path || "")}</div>
+          <div class="report-meta">${stageMeta.map(item => `<span class="tag">${escapeHtml(item)}</span>`).join("")}</div>
+          <div class="report-lines">${(card.summary_lines || []).map(line => `<div>${escapeHtml(line)}</div>`).join("")}</div>
+          <div class="report-actions">
+            <button class="secondary">Open</button>
+          </div>
+        `;
+        const button = div.querySelector("button");
+        button.onclick = () => previewArtifact(card.relative_path).catch(err => alert(err.message));
+        panel.appendChild(div);
+      }
+      renderPinnedReports(reportCenter);
+    }
+
+    function renderCheckpoint(checkpoint) {
+      const summary = document.getElementById("checkpoint-summary");
+      for (const id of ["checkpoint-literature", "checkpoint-idea", "checkpoint-validator", "checkpoint-human"]) {
+        document.getElementById(id).classList.add("hidden");
+      }
+      if (!checkpoint) {
+        summary.textContent = "No active checkpoint detected.";
+        state.checkpointOptions = null;
+        renderCheckpointOptions();
+        return;
+      }
+      const payload = checkpoint.payload || {};
+      const questions = Array.isArray(payload.questions) ? payload.questions : [];
+      summary.innerHTML = `
+        <div><strong>${checkpoint.kind} checkpoint</strong></div>
+        <div class="tiny muted">status: ${payload.status || "unknown"}</div>
+        <div style="margin-top:6px;">${payload.summary || ""}</div>
+        ${questions.length ? `<div style="margin-top:8px;"><strong>Questions</strong><ul>${questions.map(q => `<li>${q}</li>`).join("")}</ul></div>` : ""}
+      `;
+      if (checkpoint.kind === "literature") {
+        document.getElementById("checkpoint-literature").classList.remove("hidden");
+      } else if (checkpoint.kind === "idea") {
+        document.getElementById("checkpoint-idea").classList.remove("hidden");
+      } else if (checkpoint.kind === "validator") {
+        document.getElementById("checkpoint-validator").classList.remove("hidden");
+      } else if (checkpoint.kind === "human") {
+        document.getElementById("checkpoint-human").classList.remove("hidden");
+      }
+    }
+
+    function toggleSelection(setRef, value) {
+      if (setRef.has(value)) {
+        setRef.delete(value);
+      } else {
+        setRef.add(value);
+      }
+      renderCheckpointOptions();
+    }
+
+    function escapeHtml(value) {
+      return String(value || "").replace(/[<>&]/g, s => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[s]));
+    }
+
+    function buildPaperMeta(item) {
+      const bits = [];
+      if (item.ref) bits.push(item.ref);
+      if (item.year) bits.push(item.year);
+      if (item.venue) bits.push(item.venue);
+      if (item.bucket) bits.push(item.bucket);
+      return bits.join(" · ");
+    }
+
+    function renderPaperCards(containerId, items, setRef) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = "";
+      for (const item of items) {
+        const card = document.createElement("div");
+        card.className = `paper-card${setRef.has(item.ref) ? " is-selected" : ""}`;
+        const flags = [];
+        if (item.selected) flags.push("selected");
+        if (item.pinned) flags.push("pinned");
+        if (item.dropped) flags.push("dropped");
+        card.innerHTML = `
+          <div class="paper-title">${escapeHtml(item.title)}</div>
+          <div class="paper-meta">${escapeHtml(buildPaperMeta(item))}</div>
+          <div class="tiny muted">${escapeHtml(item.paper_id || "")}</div>
+          <div class="option-flags">${flags.map(flag => `<span class="tag">${escapeHtml(flag)}</span>`).join("")}</div>
+          <div class="paper-abstract">${escapeHtml(item.abstract || item.retrieval_reason || "")}</div>
+          <div class="paper-source">${escapeHtml(item.source || "")}${item.url ? ` · <a href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">link</a>` : ""}</div>
+          <div class="paper-actions">
+            <button class="secondary" data-action="domain_core" data-ref="${escapeHtml(item.ref)}">✓ Core</button>
+            <button class="secondary" data-action="inspiration" data-ref="${escapeHtml(item.ref)}">↗ Inspire</button>
+            <button class="warn" data-action="rejected" data-ref="${escapeHtml(item.ref)}">✕ Drop</button>
+            <button class="secondary" data-action="pin" data-ref="${escapeHtml(item.ref)}">Pin</button>
+          </div>
+        `;
+        card.onclick = (event) => {
+          if (event.target.closest("button") || event.target.closest("a")) return;
+          toggleSelection(setRef, item.ref);
+        };
+        card.querySelectorAll("button[data-action]").forEach((button) => {
+          button.onclick = async (event) => {
+            event.stopPropagation();
+            const action = button.dataset.action;
+            try {
+              if (action === "pin" || action === "keep") {
+                await checkpointAction({ kind: "literature", action, refs: [item.ref] });
+                return;
+              }
+              await checkpointAction({ kind: "literature", action: "route", refs: [item.ref], target: action });
+            } catch (err) {
+              alert(err.message);
+            }
+          };
+        });
+        container.appendChild(card);
+      }
+    }
+
+    function renderIdeaCards(containerId, items, setRef) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = "";
+      for (const item of items) {
+        const card = document.createElement("div");
+        card.className = `idea-card${setRef.has(item.ref) ? " is-selected" : ""}`;
+        const flags = [];
+        if (item.selected) flags.push("selected");
+        if (item.pinned) flags.push("pinned");
+        if (item.dropped) flags.push("dropped");
+        const riskText = Array.isArray(item.open_risks) ? item.open_risks.slice(0, 3).join(" | ") : "";
+        card.innerHTML = `
+          <div class="paper-title">${escapeHtml(item.title)}</div>
+          <div class="paper-meta">${escapeHtml([item.ref, item.idea_type, item.target_setting].filter(Boolean).join(" · "))}</div>
+          <div class="tiny muted">${escapeHtml(item.idea_id || "")}</div>
+          <div class="option-flags">${flags.map(flag => `<span class="tag">${escapeHtml(flag)}</span>`).join("")}</div>
+          <div class="idea-body"><strong>Claim:</strong> ${escapeHtml(item.core_claim || "")}</div>
+          <div class="idea-body"><strong>Minimal test:</strong> ${escapeHtml(item.minimal_test || "")}</div>
+          <div class="idea-body"><strong>Mechanism:</strong> ${escapeHtml(item.mechanism || "")}</div>
+          <div class="paper-source">${escapeHtml(item.source_agent || "")}${item.supporting_paper_ids?.length ? ` · papers: ${escapeHtml(item.supporting_paper_ids.join(", "))}` : ""}</div>
+          ${riskText ? `<div class="paper-source">risks: ${escapeHtml(riskText)}</div>` : ""}
+          <div class="idea-actions">
+            <button class="secondary" data-action="keep" data-ref="${escapeHtml(item.ref)}">✓ Keep</button>
+            <button class="secondary" data-action="pin" data-ref="${escapeHtml(item.ref)}">Pin</button>
+            <button class="warn" data-action="drop" data-ref="${escapeHtml(item.ref)}">✕ Drop</button>
+          </div>
+        `;
+        card.onclick = (event) => {
+          if (event.target.closest("button")) return;
+          toggleSelection(setRef, item.ref);
+        };
+        card.querySelectorAll("button[data-action]").forEach((button) => {
+          button.onclick = async (event) => {
+            event.stopPropagation();
+            const action = button.dataset.action;
+            try {
+              await checkpointAction({ kind: "idea", action, refs: [item.ref], idea_ids: [item.idea_id] });
+            } catch (err) {
+              alert(err.message);
+            }
+          };
+        });
+        container.appendChild(card);
+      }
+    }
+
+    function renderOptionList(containerId, items, setRef) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = "";
+      for (const item of items) {
+        const div = document.createElement("div");
+        div.className = `option-item${setRef.has(item.ref) ? " active" : ""}`;
+        const flags = [];
+        if (item.selected) flags.push("selected");
+        if (item.pinned) flags.push("pinned");
+        if (item.dropped) flags.push("dropped");
+        div.innerHTML = `
+          <strong>${escapeHtml(item.ref)}</strong> ${escapeHtml(item.title)}
+          <div class="tiny muted">${escapeHtml(item.paper_id || item.idea_id || "")}</div>
+          <div class="option-flags">${flags.map(flag => `<span class="tag">${escapeHtml(flag)}</span>`).join("")}</div>
+        `;
+        div.onclick = () => toggleSelection(setRef, item.ref);
+        container.appendChild(div);
+      }
+    }
+
+    function renderCheckpointOptions() {
+      const litDomain = document.getElementById("lit-domain-options");
+      const litInspiration = document.getElementById("lit-inspiration-options");
+      const litManual = document.getElementById("lit-manual-options");
+      const ideaOptions = document.getElementById("idea-options");
+      const humanBody = document.getElementById("human-review-body");
+      if (litDomain) litDomain.innerHTML = "";
+      if (litInspiration) litInspiration.innerHTML = "";
+      if (litManual) litManual.innerHTML = "";
+      if (ideaOptions) ideaOptions.innerHTML = "";
+      if (humanBody) humanBody.innerHTML = "";
+      if (!state.checkpointOptions) return;
+      if (state.checkpointOptions.kind === "literature") {
+        renderPaperCards("lit-domain-options", state.checkpointOptions.domain || [], state.literatureSelection);
+        renderPaperCards("lit-inspiration-options", state.checkpointOptions.inspiration || [], state.literatureSelection);
+        renderPaperCards("lit-manual-options", state.checkpointOptions.manual || [], state.literatureSelection);
+      }
+      if (state.checkpointOptions.kind === "idea") {
+        renderIdeaCards("idea-options", state.checkpointOptions.ideas || [], state.ideaSelection);
+      }
+      if (state.checkpointOptions.kind === "human" && humanBody) {
+        const critique = state.checkpointOptions.critique || {};
+        const readiness = state.checkpointOptions.readiness || {};
+        const repoBinding = state.checkpointOptions.repo_binding || {};
+        const hypothesis = (state.checkpointOptions.candidate_hypotheses || [])[0] || {};
+        const mustFix = Array.isArray(critique.must_fix_before_experiment) ? critique.must_fix_before_experiment.join(" | ") : "none";
+        const blocking = Array.isArray(readiness.blocking_issues) ? readiness.blocking_issues.join(" | ") : "none";
+        const evidence = Array.isArray(hypothesis.supporting_evidence) ? hypothesis.supporting_evidence.join(" | ") : "none";
+        humanBody.innerHTML = `
+          <div class="compare-grid">
+            <div class="card">
+              <div class="tiny muted">Hypothesis</div>
+              <div style="margin-top:6px;"><strong>${escapeHtml(hypothesis.hypothesis_id || hypothesis.source_idea_id || "unknown")}</strong></div>
+              <div class="tiny" style="margin-top:6px;">${escapeHtml(hypothesis.core_claim || "No core claim.")}</div>
+              <div class="tiny muted" style="margin-top:6px;">minimal experiment</div>
+              <div class="tiny">${escapeHtml(hypothesis.minimal_experiment || "unknown")}</div>
+              <div class="tiny muted" style="margin-top:6px;">evidence</div>
+              <div class="tiny">${escapeHtml(evidence || "none")}</div>
+            </div>
+            <div class="card">
+              <div class="tiny muted">Critique</div>
+              <div style="margin-top:6px;"><strong>recommendation</strong>: ${escapeHtml(critique.recommendation || "unknown")}</div>
+              <div class="tiny" style="margin-top:6px;"><strong>novelty risk</strong>: ${escapeHtml(critique.novelty_risk || "unknown")}</div>
+              <div class="tiny" style="margin-top:6px;"><strong>must fix</strong>: ${escapeHtml(mustFix || "none")}</div>
+            </div>
+            <div class="card">
+              <div class="tiny muted">Readiness</div>
+              <div style="margin-top:6px;"><strong>summary</strong>: ${escapeHtml(readiness.summary || "unknown")}</div>
+              <div class="tiny" style="margin-top:6px;"><strong>ready_for_planning</strong>: ${escapeHtml(readiness.ready_for_planning)}</div>
+              <div class="tiny" style="margin-top:6px;"><strong>blocking</strong>: ${escapeHtml(blocking || "none")}</div>
+            </div>
+            <div class="card">
+              <div class="tiny muted">Repo Binding</div>
+              <div style="margin-top:6px;"><strong>${escapeHtml(repoBinding.repo_name || "unknown")}</strong></div>
+              <div class="tiny" style="margin-top:6px;">${escapeHtml(repoBinding.repo_url || "unknown")}</div>
+              <div class="tiny" style="margin-top:6px;">${escapeHtml(repoBinding.reasoning || repoBinding.bind_reasoning || "No binding summary.")}</div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    async function approveHumanCheckpoint() {
+      const requiredIds = ["human-check-claim", "human-check-risk", "human-check-repo"];
+      const allChecked = requiredIds.every(id => document.getElementById(id)?.checked);
+      const reason = document.getElementById("human-approval-reason").value.trim();
+      if (!allChecked) {
+        alert("Complete all approval checklist items first.");
+        return;
+      }
+      if (!reason) {
+        alert("Write an approval rationale first.");
+        return;
+      }
+      await checkpointAction({ kind: "human", action: "note", note: `[approval] ${reason}` });
+      await checkpointAction({ kind: "human", action: "approve", auto_resume: true, interactive_checkpoints: true });
+      requiredIds.forEach(id => {
+        const input = document.getElementById(id);
+        if (input) input.checked = false;
+      });
+      document.getElementById("human-approval-reason").value = "";
+    }
+
+    function renderFeed(events) {
+      const feed = document.getElementById("feed");
+      for (const event of events) {
+        const div = document.createElement("div");
+        div.className = `event ${event.stream} kind-${event.kind || "log"}`;
+        div.textContent = `[${event.label || event.stream}] ${event.text}`;
+        feed.appendChild(div);
+      }
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    async function refreshSessions() {
+      const data = await api("/api/sessions");
+      const list = document.getElementById("sessions");
+      list.innerHTML = "";
+      for (const session of data.sessions) {
+        const item = document.createElement("div");
+        item.className = `list-item${session.session_id === state.activeSessionId ? " active" : ""}`;
+        item.innerHTML = `<strong>${session.session_id}</strong><div class="tiny muted">${session.status} · ${session.prompt_kind || "no prompt"}<br>${session.question}</div>`;
+        item.onclick = () => selectSession(session.session_id);
+        list.appendChild(item);
+      }
+      if (!state.activeSessionId && data.sessions.length) {
+        selectSession(data.sessions[0].session_id);
+      }
+    }
+
+    async function selectSession(sessionId) {
+      state.activeSessionId = sessionId;
+      state.eventCursor = 0;
+      state.literatureSelection.clear();
+      state.ideaSelection.clear();
+      state.artifacts = [];
+      state.activePreviewPath = "";
+      state.previewTabs = [];
+      document.getElementById("feed").innerHTML = "";
+      document.getElementById("artifact-preview").innerHTML = `<pre class="muted">Select an artifact to preview its text content.</pre>`;
+      renderArtifactTabs();
+      await refreshSessions();
+      const session = await api(`/api/sessions/${sessionId}`);
+      setStatusTags(session);
+      await refreshArtifacts();
+      await refreshCheckpoint();
+      renderSessionDetails(session, state.overview);
+      if (state.pollHandle) clearInterval(state.pollHandle);
+      state.pollHandle = setInterval(pollEvents, 1000);
+      await pollEvents();
+    }
+
+    async function pollEvents() {
+      if (!state.activeSessionId) return;
+      const data = await api(`/api/sessions/${state.activeSessionId}/events?cursor=${state.eventCursor}`);
+      state.eventCursor = data.next_cursor;
+      renderFeed(data.events || []);
+      const session = await api(`/api/sessions/${state.activeSessionId}`);
+      setStatusTags(session);
+      await refreshArtifacts();
+      await refreshCheckpoint();
+      renderSessionDetails(session, state.overview);
+    }
+
+    async function refreshPapers() {
+      const data = await api("/api/manual-papers");
+      const list = document.getElementById("papers");
+      list.innerHTML = "";
+      for (const paper of data.papers) {
+        const item = document.createElement("div");
+        item.className = "list-item";
+        item.innerHTML = `<strong>${paper.name}</strong><div class="tiny muted">${paper.bucket}<br>${paper.relative_path}</div>`;
+        list.appendChild(item);
+      }
+    }
+
+    async function refreshRepos() {
+      const data = await api("/api/uploaded-repos");
+      state.uploadedRepos = data.repos || [];
+      renderRepos();
+    }
+
+    async function uploadSelectedFile() {
+      const fileInput = document.getElementById("paper-file");
+      const file = fileInput.files[0];
+      if (!file) {
+        alert("Choose a file first.");
+        return;
+      }
+      const content = await file.text();
+      await api("/api/manual-papers", {
+        method: "POST",
+        body: JSON.stringify({
+          bucket: document.getElementById("paper-bucket").value,
+          filename: file.name,
+          content,
+        }),
+      });
+      fileInput.value = "";
+      await refreshPapers();
+    }
+
+    async function uploadRepoFolder() {
+      const input = document.getElementById("repo-folder");
+      const files = Array.from(input.files || []);
+      if (!files.length) {
+        alert("Choose a repo folder first.");
+        return;
+      }
+      const topLevel = (files[0].webkitRelativePath || files[0].name || "repo").split("/")[0];
+      const repoName = topLevel || "repo";
+      const skippedExtensions = new Set(["png", "jpg", "jpeg", "gif", "webp", "pdf", "zip", "gz", "7z", "rar", "mp4", "mov", "avi", "mkv", "mp3", "wav", "pth", "pt", "bin", "onnx", "h5"]);
+      const payloadFiles = [];
+      for (const file of files) {
+        const relative = file.webkitRelativePath
+          ? file.webkitRelativePath.split("/").slice(1).join("/")
+          : file.name;
+        if (!relative) continue;
+        const ext = relative.includes(".") ? relative.split(".").pop().toLowerCase() : "";
+        if (skippedExtensions.has(ext)) continue;
+        if (file.size > 1024 * 1024) continue;
+        const content = await file.text();
+        payloadFiles.push({ relative_path: relative, content });
+      }
+      if (!payloadFiles.length) {
+        alert("No text-like code files were found in the selected folder.");
+        return;
+      }
+      await api("/api/uploaded-repos", {
+        method: "POST",
+        body: JSON.stringify({
+          repo_name: repoName,
+          files: payloadFiles,
+        }),
+      });
+      input.value = "";
+      await refreshRepos();
+    }
+
+    async function startRun() {
+      const question = document.getElementById("question").value.trim();
+      if (!question) {
+        alert("Enter a question first.");
+        return;
+      }
+      const session = await api("/api/sessions", {
+        method: "POST",
+        body: JSON.stringify({
+          question,
+          mode: document.getElementById("run-mode").value || "manual_only",
+          mock: document.getElementById("mock").checked,
+          interactive_checkpoints: true,
+          optimizer_fastpath: document.getElementById("optimizer-fastpath").checked,
+          repo_root: document.getElementById("repo-path").value.trim() || document.getElementById("repo-select").value || "",
+        }),
+      });
+      await refreshSessions();
+      await selectSession(session.session_id);
+    }
+
+    async function refreshArtifacts() {
+      if (!state.activeSessionId) return;
+      const data = await api(`/api/sessions/${state.activeSessionId}/artifacts`);
+      state.artifacts = data.artifacts || [];
+      const list = document.getElementById("artifacts");
+      list.innerHTML = "";
+      for (const artifact of state.artifacts) {
+        const item = document.createElement("div");
+        item.className = `list-item${state.activePreviewPath === artifact.relative_path ? " active" : ""}`;
+        item.innerHTML = `<strong>${artifact.name}</strong><div class="tiny muted">${artifact.relative_path}</div>`;
+        item.onclick = () => previewArtifact(artifact.relative_path).catch(err => alert(err.message));
+        list.appendChild(item);
+      }
+      renderFluxPanel(state.overview);
+    }
+
+    async function refreshCheckpoint() {
+      if (!state.activeSessionId) return;
+      const overview = await api(`/api/sessions/${state.activeSessionId}/overview`);
+      renderRunOverview(overview);
+      renderCheckpoint(overview.checkpoint);
+      state.checkpointOptions = overview.checkpoint_options;
+      renderCheckpointOptions();
+      renderStageBar(overview.stages);
+      renderTimeline(overview.timeline);
+      renderReportCenter(overview.report_center);
+      renderFluxPanel(overview);
+    }
+
+    async function previewArtifact(relativePath) {
+      addPreviewTab(relativePath);
+      const preview = document.getElementById("artifact-preview");
+      if (/\.(png|jpg|jpeg|webp|gif)$/i.test(relativePath)) {
+        preview.innerHTML = `<div><div class="tiny muted" style="margin-bottom:8px;">${escapeHtml(relativePath)}</div><img src="${artifactFileUrl(relativePath)}" alt="${escapeHtml(relativePath)}" style="width:100%; border-radius:12px; border:1px solid var(--line);"></div>`;
+        await refreshArtifacts();
+        renderPinnedReports(state.overview?.report_center);
+        return;
+      }
+      const data = await api(`/api/sessions/${state.activeSessionId}/artifacts/content?path=${encodeURIComponent(relativePath)}`);
+      if (!data.is_text) {
+        preview.innerHTML = `<pre class="muted">${relativePath}\n\nBinary artifact preview is not supported yet.</pre>`;
+        await refreshArtifacts();
+        renderPinnedReports(state.overview?.report_center);
+        return;
+      }
+      preview.innerHTML = `<pre>${data.content.replace(/[<>&]/g, s => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[s]))}</pre>`;
+      await refreshArtifacts();
+      renderPinnedReports(state.overview?.report_center);
+    }
+
+    async function sendCommand(text) {
+      if (!state.activeSessionId) {
+        alert("Select or start a session first.");
+        return;
+      }
+      const payload = text || document.getElementById("command-input").value.trim();
+      if (!payload) return;
+      await api(`/api/sessions/${state.activeSessionId}/input`, {
+        method: "POST",
+        body: JSON.stringify({ text: payload }),
+      });
+      document.getElementById("command-input").value = "";
+      setTimeout(() => refreshCheckpoint().catch(() => {}), 250);
+    }
+
+    async function sendStructuredCommand(template, sourceId) {
+      const value = document.getElementById(sourceId).value.trim();
+      if (!value) {
+        alert("Fill the input first.");
+        return;
+      }
+      const tokens = value.split(/\s+/).filter(Boolean);
+      if (template.startsWith("constraint")) {
+        await checkpointAction({ kind: "idea", action: "constraint", value });
+        return;
+      }
+      if (template.startsWith("drop")) {
+        const kind = sourceId.startsWith("idea") ? "idea" : "literature";
+        const refs = tokens;
+        const ideaIds = kind === "idea"
+          ? (state.checkpointOptions?.ideas || []).filter(item => refs.includes(item.ref)).map(item => item.idea_id)
+          : [];
+        await checkpointAction({ kind, action: "drop", refs, idea_ids: ideaIds });
+        return;
+      }
+      if (template.startsWith("pin")) {
+        const kind = sourceId.startsWith("idea") ? "idea" : "literature";
+        const refs = tokens;
+        const ideaIds = kind === "idea"
+          ? (state.checkpointOptions?.ideas || []).filter(item => refs.includes(item.ref)).map(item => item.idea_id)
+          : [];
+        await checkpointAction({ kind, action: "pin", refs, idea_ids: ideaIds });
+        return;
+      }
+      if (template.startsWith("keep")) {
+        const kind = sourceId.startsWith("idea") ? "idea" : "literature";
+        const refs = tokens;
+        const ideaIds = kind === "idea"
+          ? (state.checkpointOptions?.ideas || []).filter(item => refs.includes(item.ref)).map(item => item.idea_id)
+          : [];
+        await checkpointAction({ kind, action: "keep", refs, idea_ids: ideaIds });
+        return;
+      }
+      if (template.startsWith("move")) {
+        await checkpointAction({ kind: "literature", action: "route", refs: tokens, target: "inspiration" });
+        return;
+      }
+      await sendCommand(template.replace("{value}", value));
+    }
+
+    async function sendSelectionCommand(template, kind) {
+      const selection = kind === "literature" ? Array.from(state.literatureSelection) : Array.from(state.ideaSelection);
+      if (!selection.length) {
+        alert("Select one or more items first.");
+        return;
+      }
+      if (kind === "literature") {
+        if (template.startsWith("move")) {
+          await checkpointAction({ kind, action: "route", refs: selection, target: "inspiration" });
+          return;
+        }
+        await checkpointAction({ kind, action: template.split(" ")[0], refs: selection });
+        return;
+      }
+      const ideas = (state.checkpointOptions?.ideas || []).filter(item => selection.includes(item.ref));
+      await checkpointAction({
+        kind,
+        action: template.split(" ")[0],
+        refs: selection,
+        idea_ids: ideas.map(item => item.idea_id),
+      });
+    }
+
+    document.getElementById("start-run").onclick = () => startRun().catch(err => alert(err.message));
+    document.getElementById("refresh-sessions").onclick = () => refreshSessions().catch(err => alert(err.message));
+    document.getElementById("refresh-papers").onclick = () => refreshPapers().catch(err => alert(err.message));
+    document.getElementById("refresh-repos").onclick = () => refreshRepos().catch(err => alert(err.message));
+    document.getElementById("upload-paper").onclick = () => uploadSelectedFile().catch(err => alert(err.message));
+    document.getElementById("upload-repo").onclick = () => uploadRepoFolder().catch(err => alert(err.message));
+    document.getElementById("send-command").onclick = () => sendCommand().catch(err => alert(err.message));
+    document.getElementById("resume-run").onclick = () => resumeActiveSession().catch(err => alert(err.message));
+    document.getElementById("refresh-overview").onclick = () => refreshCheckpoint().catch(err => alert(err.message));
+    document.getElementById("send-checkpoint-note").onclick = () => {
+      const note = document.getElementById("checkpoint-note").value.trim();
+      if (!note) return;
+      const kind = state.overview?.checkpoint?.kind;
+      const sender = kind
+        ? checkpointAction({ kind, action: "note", note })
+        : sendCommand(`note ${note}`);
+      sender.then(() => {
+        document.getElementById("checkpoint-note").value = "";
+      }).catch(err => alert(err.message));
+    };
+    document.getElementById("command-input").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        sendCommand().catch(err => alert(err.message));
+      }
+    });
+    document.querySelectorAll(".quick-command").forEach((button) => {
+      button.onclick = async () => {
+        const cmd = button.dataset.cmd;
+        const kind = state.overview?.checkpoint?.kind;
+        if (kind && ["approve", "reject"].includes(cmd)) {
+          try {
+            if (kind === "human" && cmd === "approve") {
+              await approveHumanCheckpoint();
+              return;
+            }
+            await checkpointAction({ kind, action: cmd, auto_resume: kind === "human", interactive_checkpoints: true });
+          } catch (err) {
+            alert(err.message);
+          }
+          return;
+        }
+        sendCommand(cmd).catch(err => alert(err.message));
+      };
+    });
+    document.querySelectorAll(".structured-command").forEach((button) => {
+      button.onclick = () => sendStructuredCommand(button.dataset.template, button.dataset.source).catch(err => alert(err.message));
+    });
+    document.querySelectorAll(".selection-command").forEach((button) => {
+      button.onclick = () => sendSelectionCommand(button.dataset.template, button.dataset.kind).catch(err => alert(err.message));
+    });
+    document.getElementById("clear-lit-selection").onclick = () => {
+      state.literatureSelection.clear();
+      renderCheckpointOptions();
+    };
+    document.getElementById("clear-idea-selection").onclick = () => {
+      state.ideaSelection.clear();
+      renderCheckpointOptions();
+    };
+    document.getElementById("add-manual-paper-inline").onclick = () => {
+      const payload = {
+        title: document.getElementById("manual-title").value.trim(),
+        url: document.getElementById("manual-url").value.trim(),
+        year: document.getElementById("manual-year").value.trim(),
+        abstract: document.getElementById("manual-abstract").value.trim(),
+        paper_role: document.getElementById("manual-role").value,
+      };
+      if (!payload.title || !payload.abstract) {
+        alert("Manual paper title and abstract are required.");
+        return;
+      }
+      checkpointAction({ kind: "literature", action: "add_manual", manual_paper: payload }).then(() => {
+        document.getElementById("manual-title").value = "";
+        document.getElementById("manual-url").value = "";
+        document.getElementById("manual-year").value = "";
+        document.getElementById("manual-abstract").value = "";
+      }).catch(err => alert(err.message));
+    };
+    document.getElementById("clear-manual-paper-inline").onclick = () => {
+      document.getElementById("manual-title").value = "";
+      document.getElementById("manual-url").value = "";
+      document.getElementById("manual-year").value = "";
+      document.getElementById("manual-abstract").value = "";
+    };
+    document.getElementById("approve-human").onclick = () =>
+      approveHumanCheckpoint().catch(err => alert(err.message));
+    document.getElementById("reject-human").onclick = () =>
+      checkpointAction({ kind: "human", action: "reject" }).catch(err => alert(err.message));
+
+    refreshSessions().catch(() => {});
+    refreshPapers().catch(() => {});
+    refreshRepos().catch(() => {});
+  </script>
+</body>
+</html>
